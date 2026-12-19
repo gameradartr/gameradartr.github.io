@@ -481,7 +481,7 @@ async function applyFeed(f){
   else if(p&&p.final_price_in_cents!=null&&/^\$/.test(p.formatted_final_price||''))put(online,app,1,p.final_price_in_cents/100,p.original_price_in_cents/100,'USD',steamPage(app),stamp);
  }
  for(const [code,p,r] of f.xbox||[])for(const [id,path,device] of catalogData.xbox)if(path.split('/')[1].toUpperCase()===code)put(online,null,99,p,r,'TRY',xboxPage(path),stamp,device,0,id);
- for(const o of f.offers||[])if(o.country==='TR'&&[7,8,13,25].includes(o.store))put(online,o.app,o.store,o.value,o.regular,o.currency,o.url,stamp);
+ for(const o of f.offers||[])if(o.country==='TR'&&[7,8,13,25].includes(o.store))put(online,o.app,o.store,o.value,o.regular,o.currency,o.url,Number.isSafeInteger(o.checkedAt)?'Eski kayıt · '+stampTime(o.checkedAt):stamp);
  const ranks={};
  for(const x of f.global||[])if(valid(x.appid)&&x.rank>0&&x.rank<=100)ranks[x.appid]=+x.rank;
  if(Object.keys(ranks).length)world={at:f.time,ranks};

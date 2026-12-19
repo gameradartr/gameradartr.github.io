@@ -9,14 +9,18 @@ const f={country:'TR',time:Date.now(),steam:[],offers:[],xbox:[]};
 const norm=s=>String(s||'').replace(/[™®©]/g,'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 const ids=new Map(map.games.map(([,app,title])=>[norm(title),app]));
 const seen=new Set();
-function add(app,store,value,regular,currency,url){
+function add(app,store,value,regular,currency,url,checkedAt=null){
  const k=app+'-'+store;
  if(!apps.includes(app)||seen.has(k)||!Number.isFinite(value)||value<0||!['TRY','USD','EUR'].includes(currency)||!url.startsWith('https://'))return;
- seen.add(k);f.offers.push({app,store,value,regular:Number.isFinite(regular)&&regular>=value?regular:value,currency,url,country:'TR'})
+ seen.add(k);const row={app,store,value,regular:Number.isFinite(regular)&&regular>=value?regular:value,currency,url,country:'TR'};if(Number.isSafeInteger(checkedAt)&&checkedAt>0)row.checkedAt=checkedAt;f.offers.push(row)
 }
-async function request(url,type='json'){
- const r=await fetch(url,{signal:AbortSignal.timeout(14000),headers:{'Accept-Language':'tr-TR,tr;q=0.9,en;q=0.8'}});
- if(!r.ok)throw Error('HTTP '+r.status);
+async function request(url,type='json',extraHeaders={}){
+ const r=await fetch(url,{signal:AbortSignal.timeout(14000),headers:{'Accept-Language':'tr-TR,tr;q=0.9,en;q=0.8',...extraHeaders}});
+ if(!r.ok){
+  const err=Error('HTTP '+r.status);
+  err.status=r.status;
+  throw err;
+ }
  if(r.redirected&&new URL(r.url).hostname!==new URL(url).hostname)throw Error('Beklenmeyen yönlendirme');
  if(type==='text')return {text:await r.text(),url:r.url||url};
  return r.json()
@@ -104,12 +108,24 @@ async function ea(){
   await pause(1100)
  }
 }
+let epicFailed=false;
 async function epic(){
  const batch=['Hades','Stray','DAVE THE DIVER','Hello Neighbor','Hades II','Split Fiction','Hogwarts Legacy','Slime Rancher','EA SPORTS FC 27','EA SPORTS FC 26','ARC Raiders','A Short Hike','Star Wars Outlaws','Far Cry 6','The Sims 4','Apex Legends','For Honor','Anno 1800','Anno 117: Pax Romana','Kernel Hearts','COCOON',"Marvel’s Spider-Man Remastered","Marvel’s Spider-Man 2","Avatar: Frontiers of Pandora","Assassin's Creed Valhalla","Assassin's Creed Shadows","Assassin's Creed Odyssey","Assassin's Creed Mirage","Sonic Racing: CrossWorlds"];
  for(const title of batch){
   const q=new URLSearchParams({country:'TR',locale:'en-US',title,offerType:'BASE_GAME',limit:'8',facets:'none'});
-  const res=await attempt('Epic Türkiye',()=>request('https://api.egdata.app/v1/search?'+q));
-  if(!Array.isArray(res?.data))break;
+  let res=null;
+  try{
+   res=await request('https://api.egdata.app/v1/search?'+q);
+  }catch(e){
+   epicFailed=true;
+   console.warn(`Epic Türkiye [${title}]`,String(e.message).slice(0,90));
+   if(e.status===401||e.status===403){
+    console.warn('Epic Türkiye yetki hatası (401/403); kalan sorgular atlanıyor.');
+    break;
+   }
+   await pause(1400);continue;
+  }
+  if(!Array.isArray(res?.data)){epicFailed=true;await pause(1400);continue}
   for(const o of res.data){
    const app=ids.get(norm(o.title)),p=o.price?.price||o.price?.totalPrice||o.price;
    if(!app||norm(o.title)!==norm(title)||p?.currencyCode!=='TRY'||p.discountPrice==null||o.offerType&&o.offerType!=='BASE_GAME')continue;
@@ -125,6 +141,29 @@ await Promise.all([
  attempt('Epic haftalık',async()=>{f.weekly=await request('https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=tr&country=TR&allowCountries=TR')}),
  attempt('Kur',async()=>{const r=await request('https://api.frankfurter.dev/v1/latest?base=USD&symbols=TRY,EUR');if(r.rates?.TRY>0)f.fx=r})
 ]);
+if(epicFailed||f.offers.filter(x=>x.store===25).length===0){
+ let restored=0,foundFile=false;
+ for(const prevPath of ['_prev/fiyatlar.json','_site/fiyatlar.json']){
+  try{
+   const prev=JSON.parse(readFileSync(prevPath,'utf8'));
+   foundFile=true;
+   const prevEpic=(prev.offers||[]).filter(o=>o.store===25);
+   const before=f.offers.filter(x=>x.store===25).length;
+   for(const o of prevEpic){
+    const ts=Number.isSafeInteger(o.checkedAt)&&o.checkedAt>0?o.checkedAt:(Number.isSafeInteger(prev.time)&&prev.time>0?prev.time:null);
+    if(ts===null)continue;
+    add(o.app,o.store,o.value,o.regular,o.currency,o.url,ts);
+   }
+   restored=f.offers.filter(x=>x.store===25).length-before;
+   if(restored>0){
+    console.warn(`Epic Türkiye eksik/hatalı; ${prevPath} içinden ${restored} eski kayıt kendi tarihiyle korundu.`);
+    break;
+   }
+  }catch{}
+ }
+ if(!foundFile)console.warn('Epic Türkiye 0/eksik döndü; fallback dosyası (_prev/fiyatlar.json veya _site/fiyatlar.json) bulunamadı.');
+ else if(restored===0)console.warn('Epic Türkiye 0/eksik döndü; fallback dosyasında eklenecek geçerli tarihli store:25 kaydı yok.');
+}
 console.log('TR',JSON.stringify({steam:f.steam.length,xbox:f.xbox.length,epic:f.offers.filter(x=>x.store===25).length,ea:f.offers.filter(x=>x.store===8).length,gog:f.offers.filter(x=>x.store===7).length,ubisoft:f.offers.filter(x=>x.store===13).length,weekly:!!f.weekly,world:f.global?.length}));
 if(f.steam.length<500)throw Error('Steam Türkiye kayıtları yetersiz, mevcut yayın korunuyor.');
 mkdirSync('_site',{recursive:true});
