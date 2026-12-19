@@ -1,29 +1,22 @@
-# GameRadar'ı GitHub Pages'te yayımlama
+# GameRadar Türkiye
 
-Öğrenci projesi için herkese açık bir depo yeterli. Bilgisayara Node.js kurmak gerekmez. Arşivi aç. Cloudflare dosyaları bu sürümde kullanılmıyor.
+[Oyun fiyatlarını karşılaştır](https://omerberkyamaner.github.io/gameradar/)
 
-## Kurulum
+GameRadar, 1.015 oyunu Türkiye mağaza fiyatlarına göre karşılaştırır. Yalnızca Steam, EA, Epic Games, Xbox, Ubisoft ve GOG teklifleri gösterilir. Bir mağazada fiyatı teyit edilemeyen oyunlar için başka bölgelerin fiyatları kullanılmaz. Mağaza arama bağlantıları en düşük fiyat hesabına katılmaz.
 
-1. https://github.com/new adresinde kendi hesabını seç. Depo adına gameradar yaz. Public seç ve Add README seçeneğini aç. Create repository ile devam et. Bu ad zaten varsa başka bir boş depo adı seç.
-2. Depoda Settings → Pages → Build and deployment → Source altında GitHub Actions seç.
-3. Code → Add file → Upload files ile index.html, mapping.json ve refresh.mjs dosyalarını birlikte yükle. Commit changes ile main dalına kaydet. Dosyalar depo kökünde olmalı. ZIP dosyasını yükleme.
-4. Bilgisayarında .github klasöründeki workflows klasörünü aç. pages.yml dosyasını Not Defteri ile aç ve içeriğini kopyala. GitHub'da Code → Add file → Create new file yolunu izle. Ad alanına tam olarak .github/workflows/pages.yml yaz ve içeriği yapıştır. Commit changes ile main dalına kaydet. Bu son işlem otomatik yayını başlatır.
-5. Actions → GameRadar bölümünde önce build, ardından deploy adımının yeşile dönmesini bekle. Settings → Pages içindeki Visit site bağlantısını aç. Varsayılan site adresi https://KULLANICI-ADIN.github.io/gameradar/ olur. Başka depo adı seçtiysen sondaki gameradar kısmı değişir.
-6. Adresin sonuna fiyatlar.json ekleyerek yayınlanan veri dosyasını kontrol edebilirsin. Bir kampanyanın bitişini ve bir oyunun mağaza kayıtlarını kontrol et.
+## Veri kaynakları
 
-## Fiyat güncellemeleri
+- Steam Türkiye için TR mağaza kataloğu kullanılır. Ana sayfada Steam dünya popülerliği sıralaması korunur.
+- EA Türkiye için resmî oyun ve yardım sayfalarında doğrulanabilen temel oyunlar kullanılır. EA Play abonelikleri oyun fiyatı değildir.
+- Epic Games Türkiye için haftalık ücretsiz oyunlar Epic kampanya akışından, seçili ürünler için Türkiye fiyatları mağaza kayıtları ve bölgeye özel egdata sorgularından gelir.
+- Xbox Türkiye için Microsoft ürün kataloğunun TR pazarı kullanılır. PC ve konsol sürümleri ayrı gösterilir.
+- Ubisoft Türkiye için Türkiye mağazasındaki standart sürümlerin TL fiyatları kullanılır.
+- GOG için Türkiye bölgesinden dönen katalog kayıtları tam ad eşleştirmesiyle seçilir.
 
-GitHub Actions yaklaşık altı saatte bir fiyat dosyasını yeniden oluşturmayı dener. Saatler yoğunluğa göre kayabilir. Actions → GameRadar → Run workflow ile elle de başlatabilirsin. Herkese açık bir depoda 60 gün etkinlik olmazsa GitHub zamanlamayı devre dışı bırakabilir. Böyle bir durumda Actions altında Enable workflow ile yeniden aç.
+Kapsam kaynaklara göre değişir. Tüm oyunların altı mağazada da bulunması veya güncellenmesi beklenmez. ₺ mağazanın kendi TL tutarını, ≈₺ Türkiye'de dövizle satılan oyunun Frankfurter kuruyla yaklaşık TL karşılığını gösterir. Kayıt işaretli tutarlar eski olabilir. Fiyatı ve sürümü mağazada kontrol et.
 
-Katalog 1.000 oyunla başlar. Steam bölgesel fiyatları, dünya sıralaması ve Epic haftalık kampanyaları ile belirli Xbox, PlayStation, Epic ve GOG kayıtları sorgulanır. Her mağaza her oyunda yer almaz. Bazı kaynaklar yalnızca tarihli kayıtlardır. Kaynakların erişim ve hız sınırları vardır. Steam kayıtlarının yarısından azı gelir ve Epic kampanya akışı da alınamazsa zamanlanmış yayın durur, önceki yayın korunur. Kısmi eksiklerde sayfa eldeki tarihli fiyatları gösterebilir. Tarayıcı 15 dakikada bir verileri yeniden kontrol eder. Bir teklifin güncelliğini kendi tarihinden ve mağazadan doğrula.
+## Güncellemeler
 
-## Yalnızca hızlı önizleme
+GitHub Actions altı saatte bir verileri derlemeyi dener. Site açıkken son veri dosyası 15 dakikada bir kontrol edilir. Steam kataloğunun büyük bölümü alınamazsa önceki yayın korunur. Ücretsiz kampanyalar bitiş saatinde gizlenir. Kaynakta fiyat görünmezse karşılaştırmaya tahmini ücret eklenmez.
 
-Yalnızca index.html dosyasını da yükleyebilirsin. Bu durumda Settings → Pages → Deploy from a branch → main → /(root) → Save seç. Katalog ve kayıtlı fiyatlar çalışır. Altı saatlik sunucu güncellemeleri için yukarıdaki GitHub Actions kurulumuna geç. Anahtar, parola veya kişisel dosya yükleme.
-
-## Kaynaklar
-
-- https://docs.github.com/en/pages/quickstart
-- https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages
-- https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits
-- https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows
+Node.js 24 ile yerelde veri derlemek için `node refresh.mjs` çalıştırılır. GitHub Pages yalnızca üretilen `_site` dizinini yayımlar. `mapping.json` oyun ve mağaza kimliklerini, `index.html` arayüzü ve tarihli başlangıç verilerini içerir.
