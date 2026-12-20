@@ -13,7 +13,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
         with:
@@ -27,7 +27,7 @@ jobs:
         run: |
           mkdir -p _prev
           curl -fsSL "${{ steps.pages.outputs.base_url }}/fiyatlar.json" -o _prev/fiyatlar.json || true
-      - run: node refresh.mjs
+      - run: node cover-sync.mjs && node integrate.mjs && node refresh.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
